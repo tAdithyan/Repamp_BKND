@@ -20,6 +20,7 @@ import sidebarAccessRoutes from './sidebarAccess.routes.js';
 import serviceAreaRoutes from './serviceArea.routes.js';
 import complaintRoutes from './complaint.routes.js';
 import sitePagesRoutes from './sitePages.routes.js';
+import guestUserRoutes from './guest.routes.js';
 
 const router = Router();
 router.use('/sidebar-access', sidebarAccessRoutes);
@@ -45,6 +46,7 @@ router.use("/monthly-invoices", monthlyInvoiceRoutes);
 router.use("/client-portal", clientPortalRoutes);
 router.use("/wallet", walletRoutes);
 router.use("/dashboard", dashboardRoutes);
+router.use("/guest-users", guestUserRoutes);
 
 
 export default router;

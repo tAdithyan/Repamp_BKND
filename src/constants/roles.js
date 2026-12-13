@@ -29,6 +29,11 @@ export const ROLES = Object.freeze({
     name: "CLIENT_ADMIN",
     description: "Client organization administrator for recurring collections and billing",
   },
+  GUEST_USER: {
+    roleId: "ROL_7",
+    name: "GuestUser",
+    description: "Guest user with read-only access, no account required",
+  },
 });
 
 export const CONSTANT_ROLES_LIST = Object.values(ROLES);

@@ -3,6 +3,7 @@ import Shift from '../models/shift.model.js';
 import Pickup from '../models/pickup.modal.js';
 import ApiError from '../utils/apiError.js';
 import ApiResponse from '../utils/apiResponse.js';
+import { normalizeRole } from '../constants/sidebar.js';
 
 export function monthWindow(month) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2000 || Number(month.slice(0, 4)) > 2100) {
@@ -15,7 +16,7 @@ export function monthWindow(month) {
 
 export async function listAgentDetails(req, res, next) {
   try {
-    if (!['ROL_1', 'ROL_2', 'ROL_3'].includes(req.user.role)) throw new ApiError(403, 'Staff access required');
+    if (!['ROL_1', 'ROL_2', 'ROL_3'].includes(normalizeRole(req.user.role))) throw new ApiError(403, 'Staff access required');
     const month = req.query.month || new Date(Date.now() + 330 * 60000).toISOString().slice(0, 7);
     const { start, end } = monthWindow(month);
     const users = await User.find({ role: { $in: ['ROL_3', 'ROL_4', 'Cordinator', 'CollectionAgent'] } }).select('name role userId phonenumber email vehicleno is_active createdAt').sort({ name: 1 }).lean();

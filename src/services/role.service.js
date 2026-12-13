@@ -44,6 +44,9 @@ export const seedDefaultRoles = async () => {
       "PERM_BIN_READ",
       "PERM_REPORTS_READ", "PERM_REPORTS_EXPORT"
     ]),
+    ROL_7: getPermIds([
+      "PERM_GUEST_READ",
+    ]),
   };
 
   for (const roleData of CONSTANT_ROLES_LIST) {

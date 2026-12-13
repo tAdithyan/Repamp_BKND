@@ -9,32 +9,126 @@ import { performance } from 'node:perf_hooks';
  */
 export const authorize = (requiredPermissions = []) => {
   return async (req, res, next) => {
-    if (!req.user) return next(new ApiError(401, 'User not authenticated'));
+    // ==========================================
+    // USER AUTHENTICATION
+    // ==========================================
+
+    if (!req.user) {
+      return next(new ApiError(401, "User not authenticated"));
+    }
+
     try {
-      const startedAt = req.pickupDetailsDiagnostics ? performance.now() : null;
-      const roleDoc = await Role.findOne({ $or: [{ name: req.user.role }, { roleId: req.user.role }] })
-        .select('permissions')
-        .populate({ path: 'permissions', select: 'permissionId' })
-        .lean();
-      if (startedAt !== null) console.info(JSON.stringify({
-        event: 'pickup_details_authorization',
-        roleAndPermissionsMs: Number((performance.now() - startedAt).toFixed(1)),
-      }));
-      if (!roleDoc) {
-        return next(new ApiError(403, `Role '${req.user.role}' not found`));
+      const startedAt = req.pickupDetailsDiagnostics
+        ? performance.now()
+        : null;
+
+      // ==========================================
+      // SUPERADMIN BYPASS
+      // ROL_1 has full access
+      // ==========================================
+
+      if (req.user.role === "ROL_1") {
+        console.log(
+          `Superadmin access granted for user: ${req.user.userId || req.user._id}`
+        );
+
+        if (startedAt !== null) {
+          console.info(
+            JSON.stringify({
+              event: "pickup_details_authorization",
+              role: req.user.role,
+              bypass: "superadmin",
+              roleAndPermissionsMs: Number(
+                (performance.now() - startedAt).toFixed(1)
+              ),
+            })
+          );
+        }
+
+        return next();
       }
-      const userPermIds = roleDoc.permissions.map(p => p.permissionId || p._id?.toString());
-      const hasPermission = requiredPermissions.some((perm) => userPermIds.includes(perm));
+
+      // ==========================================
+      // FIND ROLE + PERMISSIONS
+      // ==========================================
+
+      const roleDoc = await Role.findOne({
+        $or: [
+          { name: req.user.role },
+          { roleId: req.user.role },
+        ],
+      })
+        .select("permissions")
+        .populate({
+          path: "permissions",
+          select: "permissionId",
+        })
+        .lean();
+
+      console.log("Role document:", roleDoc);
+
+      if (startedAt !== null) {
+        console.info(
+          JSON.stringify({
+            event: "pickup_details_authorization",
+            role: req.user.role,
+            roleAndPermissionsMs: Number(
+              (performance.now() - startedAt).toFixed(1)
+            ),
+          })
+        );
+      }
+
+      // ==========================================
+      // ROLE NOT FOUND
+      // ==========================================
+
+      if (!roleDoc) {
+        return next(
+          new ApiError(
+            403,
+            `Role '${req.user.role}' not found`
+          )
+        );
+      }
+
+      // ==========================================
+      // GET USER PERMISSION IDS
+      // ==========================================
+
+      const userPermIds = roleDoc.permissions.map(
+        (p) => p.permissionId || p._id?.toString()
+      );
+
+      console.log("User permissions:", userPermIds);
+
+      // ==========================================
+      // CHECK REQUIRED PERMISSION
+      // ==========================================
+
+      const hasPermission = requiredPermissions.some(
+        (perm) => userPermIds.includes(perm)
+      );
+
       if (!hasPermission) {
         return next(
           new ApiError(
             403,
-            `Insufficient permissions – required: ${requiredPermissions.join(', ')}`
+            `Insufficient permissions – required: ${requiredPermissions.join(
+              ", "
+            )}`
           )
         );
       }
+
+      // ==========================================
+      // AUTHORIZED
+      // ==========================================
+
       next();
     } catch (err) {
+      console.error("Authorization error:", err);
+
       next(new ApiError(500, err.message));
     }
   };
